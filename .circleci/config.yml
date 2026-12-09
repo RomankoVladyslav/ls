@@ -1,0 +1,56 @@
+version: 2.1
+
+executors:
+  playwright:
+    docker:
+      - image: mcr.microsoft.com/playwright:v1.65.2-noble
+    resource_class: medium
+    working_directory: ~/project
+    environment:
+      CI: "true"
+      UI_BASE_URL: https://www.saucedemo.com
+      API_BASE_URL: https://jsonplaceholder.typicode.com
+      SAUCE_STANDARD_USER: standard_user
+      SAUCE_PROBLEM_USER: problem_user
+
+jobs:
+  test:
+    executor: playwright
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - npm-v1-{{ checksum "package-lock.json" }}
+      - run:
+          name: Install dependencies
+          command: npm ci
+      - save_cache:
+          key: npm-v1-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.npm
+      - run:
+          name: Set SAUCE_PASSWORD
+          command: echo "export SAUCE_PASSWORD=${SAUCE_PASSWORD:-secret_sauce}" >> "$BASH_ENV"
+      - run:
+          name: Type check
+          command: npm run typecheck
+      - run:
+          name: Playwright tests (UI + API)
+          command: npx playwright test
+      - run:
+          name: Postman collection (newman)
+          when: always
+          command: npm run test:postman -- --reporters cli,junit --reporter-junit-export reports/newman-junit.xml
+      - store_test_results:
+          path: reports
+      - store_artifacts:
+          path: playwright-report
+          destination: playwright-report
+      - store_artifacts:
+          path: reports
+          destination: reports
+
+workflows:
+  tests:
+    jobs:
+      - test

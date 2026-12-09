@@ -1,0 +1,219 @@
+{
+  "info": {
+    "_postman_id": "7777af5a-9099-4f55-be03-4d566076d7d0",
+    "name": "AQA Test Task - JSONPlaceholder",
+    "description": "Part 2 of the Limestone Digital AQA test task. Run the requests in order (Collection Runner or newman). Shared checks (status code, JSON schema of every array item) live at collection level; requests only declare what they expect and add their own specific assertions.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.variables.set(\"expectedStatus\", \"\");",
+          "pm.variables.set(\"itemSchema\", \"\");"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const expectedStatus = Number(pm.variables.get(\"expectedStatus\"));",
+          "const schemaName = pm.variables.get(\"itemSchema\");",
+          "",
+          "pm.test(`Status code is ${expectedStatus}`, function () {",
+          "    pm.expect(expectedStatus, \"request must set 'expectedStatus' in its pre-request script\").to.be.above(0);",
+          "    pm.response.to.have.status(expectedStatus);",
+          "});",
+          "",
+          "if (schemaName) {",
+          "    const schema = JSON.parse(pm.collectionVariables.get(`schema_${schemaName}`));",
+          "    const body = pm.response.json();",
+          "",
+          "    pm.test(\"Response body is a non-empty array\", function () {",
+          "        pm.expect(body).to.be.an(\"array\").that.is.not.empty;",
+          "    });",
+          "",
+          "    pm.test(`Every item matches the '${schemaName}' JSON schema`, function () {",
+          "        body.forEach((item, index) => {",
+          "            pm.expect(item, `item #${index} (id=${item && item.id})`).to.have.jsonSchema(schema);",
+          "        });",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Get users",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"expectedStatus\", 200);",
+              "pm.variables.set(\"itemSchema\", \"user\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const users = pm.response.json();",
+              "const picked = users[Math.floor(Math.random() * users.length)];",
+              "pm.collectionVariables.set(\"userId\", picked.id);",
+              "console.log(`Selected userId=${picked.id} (${picked.username})`);",
+              "",
+              "pm.test(\"A user was selected and stored as collection variable 'userId'\", function () {",
+              "    pm.expect(Number(pm.collectionVariables.get(\"userId\"))).to.equal(picked.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "2. Get posts of the selected user",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"expectedStatus\", 200);",
+              "pm.variables.set(\"itemSchema\", \"post\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const userId = Number(pm.collectionVariables.get(\"userId\"));",
+              "",
+              "pm.test(`Every returned post belongs to user ${userId}`, function () {",
+              "    pm.response.json().forEach((post) => {",
+              "        pm.expect(post.userId, `post id=${post.id}`).to.equal(userId);",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/posts?userId={{userId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "posts"
+          ],
+          "query": [
+            {
+              "key": "userId",
+              "value": "{{userId}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "3. Get a post that does not exist",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"expectedStatus\", 404);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Body of the missing post is an empty object\", function () {",
+              "    pm.expect(pm.response.json()).to.eql({});",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/posts/{{missingPostId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "posts",
+            "{{missingPostId}}"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "schema_user",
+      "value": "{\"type\": \"object\", \"required\": [\"id\", \"name\", \"username\", \"email\"], \"properties\": {\"id\": {\"type\": \"integer\", \"minimum\": 1}, \"name\": {\"type\": \"string\", \"minLength\": 1}, \"username\": {\"type\": \"string\", \"minLength\": 1}, \"email\": {\"type\": \"string\", \"minLength\": 3, \"pattern\": \"^[^@\\\\s]+@[^@\\\\s]+$\"}}}",
+      "type": "string"
+    },
+    {
+      "key": "schema_post",
+      "value": "{\"type\": \"object\", \"required\": [\"userId\", \"id\", \"title\", \"body\"], \"properties\": {\"userId\": {\"type\": \"integer\", \"minimum\": 1}, \"id\": {\"type\": \"integer\", \"minimum\": 1}, \"title\": {\"type\": \"string\", \"minLength\": 1}, \"body\": {\"type\": \"string\", \"minLength\": 1}}}",
+      "type": "string"
+    }
+  ]
+}
