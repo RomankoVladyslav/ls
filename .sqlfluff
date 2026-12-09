@@ -1,0 +1,8 @@
+[sqlfluff]
+dialect = sqlite
+max_line_length = 120
+rules = core
+exclude_rules = layout.spacing, layout.indent, capitalisation.identifiers, ambiguous.join, structure.join_condition_order
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = upper

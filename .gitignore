@@ -1,0 +1,13 @@
+node_modules/
+.env
+.auth/
+playwright-report/
+test-results/
+blob-report/
+reports/
+newman-report.xml
+allure-results/
+allure-report/
+.DS_Store
+.idea/
+_to_delete/
